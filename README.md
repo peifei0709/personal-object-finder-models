@@ -1,0 +1,77 @@
+# Personalized Object Finder - Model Development
+
+This is CS 663 Repository 2. It contains reproducible data preparation, baseline evaluation, Model A fine-tuning, Gemini tuning, and model evaluation code. The Android application and integrated backend live in [`personal-object-finder`](https://github.com/peifei0709/personal-object-finder).
+
+## Current milestone
+
+- Download a small, instance-labelled subset of the Washington RGB-D Object Dataset.
+- Split by capture session rather than randomly splitting adjacent frames.
+- Generate difficult positive pairs and same-category hard-negative pairs.
+- Evaluate pretrained MobileNetV3 embeddings with cosine similarity as the required baseline.
+
+No dataset files or trained weights are committed to Git.
+
+## Dataset strategy
+
+Public data is used to establish the training pipeline and pretrained baseline. It does not replace application-specific data. Final Model A tuning and system evaluation will include group-collected phone images, one imperfect registration image per test object, held-out capture sessions, and previously unseen object identities.
+
+Default Washington RGB-D instances:
+
+- `shampoo_1` through `shampoo_6`
+- `water_bottle_1` through `water_bottle_5`
+- `toothpaste_1` through `toothpaste_3`
+- `soda_can_1` through `soda_can_3`
+
+The complete Washington dataset is about 84 GB. This project downloads only explicitly configured object archives from the [official individual-object download page](https://rgbd-dataset.cs.washington.edu/dataset/rgbd-dataset_full/).
+
+## Local setup
+
+Python 3.11 or 3.12 is recommended.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+## Reproducible pipeline
+
+```powershell
+python scripts/download_washington_subset.py
+python scripts/build_split_manifest.py
+python scripts/generate_pairs.py --split validation --pairs-per-class 1500
+python scripts/generate_pairs.py --split test --pairs-per-class 1500
+python scripts/evaluate_mobilenet_baseline.py
+```
+
+Generated files:
+
+```text
+data/raw/washington/              downloaded and extracted objects
+data/processed/splits.csv         image-level manifest with session split
+data/processed/pairs_validation.csv
+data/processed/pairs_test.csv
+artifacts/mobilenetv3_baseline.json
+```
+
+## Split rule
+
+Washington RGB-D provides three turntable video sequences for each physical object. This repository maps them as follows:
+
+| Capture sequence | Split |
+| --- | --- |
+| 1 | train |
+| 2 | validation |
+| 3 | test |
+
+This prevents adjacent frames from the same recording sequence from appearing in multiple splits. Group-collected phone data must use separate recording sessions and environments in the same way.
+
+## Baseline and fine-tuned comparison
+
+The pretrained baseline uses ImageNet-pretrained MobileNetV3-Large features and cosine similarity. The validation pairs select a decision threshold; the unchanged threshold is then evaluated on test pairs. The future Siamese model must use the same held-out test manifest so the comparison is fair.
+
+## Data documentation
+
+See [docs/data-protocol.md](docs/data-protocol.md) for required collection, annotation, split, bias, and failure-condition documentation.
+
