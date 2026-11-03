@@ -45,6 +45,13 @@ python scripts/generate_pairs.py --split test --pairs-per-class 1500
 python scripts/evaluate_mobilenet_baseline.py
 ```
 
+For the first pilot experiment, use the six-instance configuration:
+
+```powershell
+python scripts/download_washington_subset.py --config configs/washington_pilot.json
+python scripts/build_split_manifest.py --config configs/washington_pilot.json
+```
+
 Generated files:
 
 ```text
@@ -63,13 +70,15 @@ Washington RGB-D provides three turntable video sequences for each physical obje
 | --- | --- |
 | 1 | train |
 | 2 | validation |
-| 3 | test |
+| 4 | test |
 
-This prevents adjacent frames from the same recording sequence from appearing in multiple splits. Group-collected phone data must use separate recording sessions and environments in the same way.
+The selected object archives label their three camera-height rotations as sequences 1, 2, and 4. This prevents adjacent frames from the same recording sequence from appearing in multiple splits. Group-collected phone data must use separate recording sessions and environments in the same way.
 
 ## Baseline and fine-tuned comparison
 
 The pretrained baseline uses ImageNet-pretrained MobileNetV3-Large features and cosine similarity. The validation pairs select a decision threshold; the unchanged threshold is then evaluated on test pairs. The future Siamese model must use the same held-out test manifest so the comparison is fair.
+
+The first completed pilot metrics are documented in [results/README.md](results/README.md).
 
 ## Data documentation
 

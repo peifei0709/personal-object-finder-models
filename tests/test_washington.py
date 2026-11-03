@@ -17,8 +17,8 @@ class WashingtonParsingTests(unittest.TestCase):
         self.assertEqual(session_from_path(path, "water_bottle_3"), 2)
 
     def test_named_session_directory_is_supported(self):
-        path = Path("session_3") / "frame_001.png"
-        self.assertEqual(session_from_path(path, "shampoo_1"), 3)
+        path = Path("session_4") / "frame_001.png"
+        self.assertEqual(session_from_path(path, "shampoo_1"), 4)
 
 
 if __name__ == "__main__":

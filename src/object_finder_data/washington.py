@@ -4,7 +4,10 @@ import re
 from pathlib import Path
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
-SESSION_TO_SPLIT = {1: "train", 2: "validation", 3: "test"}
+# The selected Washington archives use sequence identifiers 1, 2, and 4 for
+# their three camera-height rotations. Preserve those recordings as separate
+# splits instead of randomly mixing neighboring frames.
+SESSION_TO_SPLIT = {1: "train", 2: "validation", 4: "test"}
 
 
 def category_from_instance(instance: str) -> str:
