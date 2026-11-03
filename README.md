@@ -43,6 +43,8 @@ python scripts/build_split_manifest.py
 python scripts/generate_pairs.py --split validation --pairs-per-class 1500
 python scripts/generate_pairs.py --split test --pairs-per-class 1500
 python scripts/evaluate_mobilenet_baseline.py
+python scripts/generate_pairs.py --split train --pairs-per-class 3000
+python scripts/train_siamese.py --epochs 8 --batch-size 32
 ```
 
 For the first pilot experiment, use the six-instance configuration:
@@ -79,6 +81,14 @@ The selected object archives label their three camera-height rotations as sequen
 The pretrained baseline uses ImageNet-pretrained MobileNetV3-Large features and cosine similarity. The validation pairs select a decision threshold; the unchanged threshold is then evaluated on test pairs. The future Siamese model must use the same held-out test manifest so the comparison is fair.
 
 The first completed pilot metrics are documented in [results/README.md](results/README.md).
+
+For a CPU smoke test, train only the projection head on a smaller balanced subset:
+
+```powershell
+python scripts/train_siamese.py --freeze-backbone --epochs 2 --limit-train-pairs 1000 --limit-eval-pairs 1000 --name siamese_cpu_smoke
+```
+
+The final report should use a GPU run without `--freeze-backbone` so the MobileNetV3 backbone is genuinely fine-tuned.
 
 ## Data documentation
 
