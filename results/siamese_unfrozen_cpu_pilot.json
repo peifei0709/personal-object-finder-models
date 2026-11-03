@@ -1,0 +1,40 @@
+{
+  "purpose": "unfrozen_backbone_cpu_pilot_not_final_model_selection",
+  "model": "siamese_mobilenet_v3_large",
+  "device": "cpu",
+  "freeze_backbone": false,
+  "best_epoch": 1,
+  "training_pairs": 1000,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.0067055492401122,
+      "validation_loss": 0.6510866667429606,
+      "validation_f1": 0.7245735944409349,
+      "validation_recall": 0.7646666666666667
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.798113643169403,
+      "validation_loss": 0.6732704615592957,
+      "validation_f1": 0.6809372288111079,
+      "validation_recall": 0.7846666666666666
+    }
+  ],
+  "validation": {
+    "threshold": 0.9459177732467652,
+    "accuracy": 0.7093333333333334,
+    "precision": 0.6884753901560624,
+    "recall": 0.7646666666666667,
+    "f1": 0.7245735944409349,
+    "examples": 3000
+  },
+  "test": {
+    "threshold": 0.9459177732467652,
+    "accuracy": 0.6006666666666667,
+    "precision": 0.5662280701754386,
+    "recall": 0.8606666666666667,
+    "f1": 0.683068783068783,
+    "examples": 3000
+  }
+}

@@ -30,3 +30,16 @@ The training pipeline was verified locally with a deliberately small balanced su
 
 This result validates the code path but is not the proposal's final fine-tuned Model A result. It uses fewer pairs than the baseline evaluation and keeps the backbone frozen, so it must not be used as the final head-to-head comparison. The final experiment must run on GPU with the backbone unfrozen and identical full evaluation pairs for both models.
 
+## Unfrozen-backbone CPU pilot
+
+A second pilot unfroze the complete MobileNetV3 backbone and trained on 1,000 balanced pairs for two epochs with a `1e-5` learning rate. Validation and test both used the same complete 3,000-pair manifests as the pretrained baseline.
+
+| Model | Test accuracy | Test precision | Test recall | Test F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Pretrained MobileNetV3 baseline | 0.7653 | 0.8651 | 0.6287 | 0.7282 |
+| Unfrozen Siamese CPU pilot | 0.6007 | 0.5662 | 0.8607 | 0.6831 |
+
+The pilot increased recall substantially but produced too many false matches, reducing precision, accuracy, and F1. Validation F1 also fell from 0.7246 after epoch 1 to 0.6809 after epoch 2, so the epoch-1 checkpoint was retained. This is a useful failure result: fully unfreezing the backbone with only 1,000 pairs is unstable and does not beat the pretrained baseline overall.
+
+The next experiment should use staged fine-tuning: train the projection head first, unfreeze only the final MobileNetV3 blocks, use all 6,000 training pairs, and apply early stopping on validation F1. The final run should use a GPU and repeat the unchanged 3,000-pair test evaluation.
+
