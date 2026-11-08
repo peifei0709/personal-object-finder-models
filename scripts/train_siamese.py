@@ -66,10 +66,26 @@ class SiameseMobileNet(nn.Module):
         if freeze_backbone:
             self.backbone.requires_grad_(False)
 
+    def set_trainable_backbone_blocks(self, count: int | None):
+        """Train all backbone blocks, or only the final ``count`` feature blocks."""
+        feature_blocks = list(self.backbone[0].children())
+        if count is not None and (count < 0 or count > len(feature_blocks)):
+            raise ValueError(f"unfreeze block count must be between 0 and {len(feature_blocks)}")
+        self.backbone.requires_grad_(count is None)
+        if count is not None:
+            for block in feature_blocks[-count:] if count else []:
+                block.requires_grad_(True)
+        self.freeze_backbone = count == 0
+
     def train(self, mode: bool = True):
         super().train(mode)
         if self.freeze_backbone:
             self.backbone.eval()
+        elif mode:
+            # Frozen BatchNorm layers must not update running statistics.
+            for block in self.backbone[0]:
+                if not any(parameter.requires_grad for parameter in block.parameters()):
+                    block.eval()
         return self
 
     def encode(self, image):
@@ -151,6 +167,11 @@ def plot_history(history, path: Path):
     plt.close(figure)
 
 
+def build_optimizer(model, learning_rate):
+    parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
+    return torch.optim.AdamW(parameters, lr=learning_rate, weight_decay=1e-4)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune a Siamese MobileNetV3 object matcher.")
     parser.add_argument("--train", type=Path, default=REPO_ROOT / "data/processed/pairs_train.csv")
@@ -160,11 +181,31 @@ def main():
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--freeze-backbone", action="store_true")
+    parser.add_argument(
+        "--head-epochs",
+        type=int,
+        default=0,
+        help="Train only the projection head for this many initial epochs.",
+    )
+    parser.add_argument(
+        "--unfreeze-last-blocks",
+        type=int,
+        help="After head training, update only the final N MobileNet feature blocks.",
+    )
     parser.add_argument("--limit-train-pairs", type=int)
     parser.add_argument("--limit-eval-pairs", type=int)
     parser.add_argument("--seed", type=int, default=663)
     parser.add_argument("--name", default="siamese_mobilenetv3")
     args = parser.parse_args()
+
+    if args.head_epochs < 0 or args.head_epochs >= args.epochs:
+        parser.error("--head-epochs must be non-negative and smaller than --epochs")
+    if args.freeze_backbone and (args.head_epochs or args.unfreeze_last_blocks is not None):
+        parser.error("--freeze-backbone cannot be combined with staged fine-tuning options")
+    if args.unfreeze_last_blocks is not None and args.unfreeze_last_blocks <= 0:
+        parser.error("--unfreeze-last-blocks must be positive")
+    if args.unfreeze_last_blocks is not None and args.head_epochs == 0:
+        parser.error("--unfreeze-last-blocks requires at least one --head-epochs epoch")
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -177,9 +218,9 @@ def main():
     validation_loader = DataLoader(validation_data, batch_size=args.batch_size, num_workers=0)
     test_loader = DataLoader(test_data, batch_size=args.batch_size, num_workers=0)
 
-    model = SiameseMobileNet(args.freeze_backbone).to(device)
-    parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
-    optimizer = torch.optim.AdamW(parameters, lr=args.learning_rate, weight_decay=1e-4)
+    staged_training = args.head_epochs > 0
+    model = SiameseMobileNet(args.freeze_backbone or staged_training).to(device)
+    optimizer = build_optimizer(model, args.learning_rate)
     loss_function = nn.BCEWithLogitsLoss()
     checkpoint_dir = REPO_ROOT / "checkpoints"
     checkpoint_dir.mkdir(exist_ok=True)
@@ -187,6 +228,14 @@ def main():
     history, best_f1, best_threshold = [], -1.0, 0.5
 
     for epoch in range(1, args.epochs + 1):
+        if staged_training and epoch == args.head_epochs + 1:
+            model.set_trainable_backbone_blocks(args.unfreeze_last_blocks)
+            optimizer = build_optimizer(model, args.learning_rate)
+            print(json.dumps({
+                "event": "backbone_unfrozen",
+                "epoch": epoch,
+                "last_blocks": args.unfreeze_last_blocks,
+            }))
         model.train()
         total_loss = 0.0
         progress = tqdm(train_loader, desc=f"epoch {epoch}/{args.epochs}")
@@ -226,6 +275,10 @@ def main():
         "model": "siamese_mobilenet_v3_large",
         "device": str(device),
         "freeze_backbone": args.freeze_backbone,
+        "training_schedule": {
+            "head_epochs": args.head_epochs,
+            "unfreeze_last_blocks": args.unfreeze_last_blocks,
+        },
         "best_epoch": checkpoint["epoch"],
         "training_pairs": len(train_data),
         "history": history,
