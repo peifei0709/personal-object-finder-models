@@ -43,3 +43,33 @@ The pilot increased recall substantially but produced too many false matches, re
 
 The next experiment should use staged fine-tuning: train the projection head first, unfreeze only the final MobileNetV3 blocks, use all 6,000 training pairs, and apply early stopping on validation F1. The final run should use a GPU and repeat the unchanged 3,000-pair test evaluation.
 
+## Staged fine-tuning experiment
+
+Run date: 2026-11-10
+
+This CPU experiment used all 6,000 balanced training pairs. The projection head
+was trained for three epochs with the backbone frozen, then the final three
+MobileNetV3 feature blocks were unfrozen for five epochs. Validation and test
+used the same fixed 3,000-pair manifests as the pretrained baseline. The best
+checkpoint and threshold were selected only from validation F1.
+
+| Model | Test accuracy | Test precision | Test recall | Test F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Pretrained MobileNetV3 baseline | 0.7653 | 0.8651 | 0.6287 | 0.7282 |
+| Fully unfrozen Siamese pilot | 0.6007 | 0.5662 | 0.8607 | 0.6831 |
+| Staged Siamese, final 3 blocks | 0.7637 | 0.6799 | 0.9967 | 0.8083 |
+
+The staged model improves test F1 by 0.0801 over the pretrained baseline and
+recovers nearly all positive pairs. However, accuracy is essentially unchanged
+and precision falls by 0.1853. On the balanced test set it produces 1,495 true
+positives, 5 false negatives, 796 true negatives, and 704 false positives. It
+therefore remains unsafe to announce a match from one frame: repeated temporal
+evidence and a stricter operating threshold are required.
+
+Validation F1 reaches 0.9993 while test F1 is 0.8083. The split is separated by
+capture session, so this gap indicates a substantial session/domain shift even
+within the controlled Washington RGB-D data. These results do not establish
+performance for unseen object identities, imperfect phone registration photos,
+occlusion, or real clutter. Issue #3 must remain open until those evaluations
+are added.
+
