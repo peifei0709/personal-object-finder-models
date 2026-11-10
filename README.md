@@ -94,3 +94,27 @@ The final report should use a GPU run without `--freeze-backbone` so the MobileN
 
 See [docs/data-protocol.md](docs/data-protocol.md) for required collection, annotation, split, bias, and failure-condition documentation.
 
+## Gemini multimodal tuning data
+
+The primary Gemini generator streams the official Visual Genome relationship
+annotations, selects real scenes with the supported spatial relations, draws a
+red target box, and writes multimodal tuning JSONL. It keeps image IDs unique
+across train and validation. Every generated annotation is marked `pending` and
+must be manually reviewed before upload because public relationship labels are
+noisy.
+
+```powershell
+python scripts/prepare_visual_genome_gemini.py `
+  --gcs-prefix gs://YOUR_BUCKET/gemini-sft `
+  --download-annotations
+python scripts/validate_gemini_jsonl.py `
+  data/gemini_visual_genome/train.jsonl `
+  data/gemini_visual_genome/validation.jsonl
+```
+
+`prepare_gemini_tuning.py` remains available as a controlled synthetic-data
+proof of concept based on Washington RGB-D masks. Public and synthetic examples
+do not replace the required group-collected phone scenes. See
+[docs/gemini-data-protocol.md](docs/gemini-data-protocol.md) for split, review,
+and evaluation rules.
+
