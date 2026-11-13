@@ -110,11 +110,14 @@ python scripts/prepare_visual_genome_gemini.py `
 python scripts/validate_gemini_jsonl.py `
   data/gemini_visual_genome/train.jsonl `
   data/gemini_visual_genome/validation.jsonl
+python scripts/review_gemini_manifest.py
 ```
 
 `prepare_gemini_tuning.py` remains available as a controlled synthetic-data
 proof of concept based on Washington RGB-D masks. Public and synthetic examples
 do not replace the required group-collected phone scenes. See
 [docs/gemini-data-protocol.md](docs/gemini-data-protocol.md) for split, review,
-and evaluation rules.
+and evaluation rules. The review command creates `qc_manifest.csv` and a local
+`review.html` gallery. Automatic checks only flag likely problems; they do not
+replace human approval.
 

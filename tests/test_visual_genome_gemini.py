@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from prepare_visual_genome_gemini import clean_name, normalize_relation, tuning_record
+from review_gemini_manifest import automatic_checks
 
 
 class VisualGenomeGeminiTests(unittest.TestCase):
@@ -24,6 +25,22 @@ class VisualGenomeGeminiTests(unittest.TestCase):
 
     def test_cleans_object_names(self):
         self.assertEqual(clean_name("  Water_Bottle  "), "water bottle")
+
+    def test_flags_direction_that_contradicts_box_centers(self):
+        row = {
+            "target_box": "(70, 10, 90, 30)",
+            "reference_box": "(10, 10, 30, 30)",
+            "relation": "left of",
+        }
+        self.assertIn("box_centers_contradict_relation", automatic_checks(row, (100, 100)))
+
+    def test_passes_consistent_visible_boxes(self):
+        row = {
+            "target_box": "(10, 10, 30, 30)",
+            "reference_box": "(70, 10, 90, 30)",
+            "relation": "left of",
+        }
+        self.assertEqual(automatic_checks(row, (100, 100)), [])
 
 
 if __name__ == "__main__":
