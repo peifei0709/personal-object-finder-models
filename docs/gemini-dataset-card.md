@@ -55,6 +55,7 @@ The principal relations are `above`, `below`, `in front of`, `left of`, `right o
 - Crowdsourced Visual Genome relationships can be incorrect or ambiguous even when geometric checks pass.
 - Automatic quality control does not establish semantic correctness. Final training and especially test labels require human review.
 - The current distribution overrepresents plates as reference objects and has relatively few `right of` examples.
+- After all existing splits were excluded, the strict household whitelist produced no additional directional examples that passed automatic QC. The current 31-example public test split therefore covers `above`, `below`, `next to`, and `on`; left/right and depth relations require group-collected phone test scenes before the final report.
 - A red target box simplifies target selection compared with an unmarked camera frame.
 - Public web images do not fully reproduce the group application's phone camera, lighting, blur, occlusion, or home environments.
 - The dataset is English-only and the reference answers use a deliberately constrained style.

@@ -64,7 +64,7 @@ def main() -> None:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
     with (args.output / "manifest.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(approved[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(approved)
 

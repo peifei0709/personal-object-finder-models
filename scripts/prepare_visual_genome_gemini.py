@@ -115,6 +115,10 @@ def parse_args():
     parser.add_argument("--train-count", type=int, default=80)
     parser.add_argument("--validation-count", type=int, default=20)
     parser.add_argument("--seed", type=int, default=663)
+    parser.add_argument(
+        "--relations",
+        help="Optional comma-separated normalized relations to include.",
+    )
     parser.add_argument("--download-annotations", action="store_true")
     parser.add_argument(
         "--household-only",
@@ -287,6 +291,16 @@ def build(args):
         seed=args.seed,
         household_only=args.household_only,
     )
+    if args.relations:
+        requested_relations = {
+            clean_name(relation) for relation in args.relations.split(",") if relation.strip()
+        }
+        unknown = requested_relations.difference(RELATION_ALIASES.values())
+        if unknown:
+            raise ValueError(f"Unsupported normalized relations: {sorted(unknown)}")
+        candidates = [
+            candidate for candidate in candidates if candidate["relation"] in requested_relations
+        ]
     if args.exclude_manifest:
         excluded_ids = set()
         for manifest_path in args.exclude_manifest:
