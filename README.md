@@ -106,11 +106,16 @@ noisy.
 ```powershell
 python scripts/prepare_visual_genome_gemini.py `
   --gcs-prefix gs://YOUR_BUCKET/gemini-sft `
+  --household-only `
   --download-annotations
 python scripts/validate_gemini_jsonl.py `
   data/gemini_visual_genome/train.jsonl `
   data/gemini_visual_genome/validation.jsonl
 python scripts/review_gemini_manifest.py
+python scripts/filter_gemini_approved.py `
+  --dataset data/gemini_visual_genome `
+  --output data/gemini_visual_genome_approved `
+  --gcs-prefix gs://YOUR_BUCKET/gemini-sft
 ```
 
 `prepare_gemini_tuning.py` remains available as a controlled synthetic-data
@@ -120,4 +125,22 @@ do not replace the required group-collected phone scenes. See
 and evaluation rules. The review command creates `qc_manifest.csv` and a local
 `review.html` gallery. Automatic checks only flag likely problems; they do not
 replace human approval.
+
+Create a held-out test split with `--exclude-manifest` for every training or
+validation manifest. Evaluate the base and tuned models with the same test
+records:
+
+```powershell
+python scripts/evaluate_gemini_spatial.py `
+  --project YOUR_PROJECT `
+  --location us `
+  --model gemini-3.5-flash `
+  --dataset data/gemini_household_test `
+  --output results/gemini_35_flash_base.csv
+```
+
+The evaluator reports exact match, spatial-relation accuracy, reference-object
+accuracy, and complete-guidance accuracy. See
+[docs/gemini-finetuning-report.md](docs/gemini-finetuning-report.md) for the
+experiment record and preliminary baseline.
 

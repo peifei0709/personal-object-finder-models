@@ -40,6 +40,66 @@ RELATION_ALIASES = {
     "on top of": "on",
     "in front of": "in front of",
 }
+HOUSEHOLD_TARGET_ALIASES = {
+    "backpack": "backpack",
+    "bag": "bag",
+    "book": "book",
+    "bottle": "bottle",
+    "cell phone": "phone",
+    "cellphone": "phone",
+    "charger": "charger",
+    "coffee cup": "cup",
+    "cup": "cup",
+    "eyeglasses": "glasses",
+    "fork": "fork",
+    "glasses": "glasses",
+    "headphone": "headphones",
+    "headphones": "headphones",
+    "key": "keys",
+    "keys": "keys",
+    "knife": "knife",
+    "laptop": "laptop",
+    "mobile phone": "phone",
+    "mug": "mug",
+    "notebook": "notebook",
+    "phone": "phone",
+    "plate": "plate",
+    "remote": "remote control",
+    "remote control": "remote control",
+    "shoe": "shoes",
+    "shoes": "shoes",
+    "soap": "soap",
+    "spoon": "spoon",
+    "towel": "towel",
+    "toothbrush": "toothbrush",
+    "wallet": "wallet",
+    "water bottle": "bottle",
+}
+HOUSEHOLD_REFERENCE_ALIASES = {
+    "backpack": "backpack",
+    "bag": "bag",
+    "bed": "bed",
+    "book": "book",
+    "books": "books",
+    "cabinet": "cabinet",
+    "chair": "chair",
+    "coffee table": "coffee table",
+    "computer": "computer",
+    "counter": "counter",
+    "countertop": "counter",
+    "couch": "sofa",
+    "desk": "desk",
+    "drawer": "drawer",
+    "dresser": "dresser",
+    "floor": "floor",
+    "laptop": "laptop",
+    "nightstand": "nightstand",
+    "plate": "plate",
+    "shelf": "shelf",
+    "sink": "sink",
+    "sofa": "sofa",
+    "table": "table",
+}
 SYSTEM = (
     "You guide a blind or low-vision user to a marked target object. "
     "Reply with exactly one short sentence describing the target relative to a visible reference object."
@@ -56,6 +116,17 @@ def parse_args():
     parser.add_argument("--validation-count", type=int, default=20)
     parser.add_argument("--seed", type=int, default=663)
     parser.add_argument("--download-annotations", action="store_true")
+    parser.add_argument(
+        "--household-only",
+        action="store_true",
+        help="Keep only common household targets and indoor reference objects.",
+    )
+    parser.add_argument(
+        "--exclude-manifest",
+        type=Path,
+        action="append",
+        help="Optional manifest whose image IDs must not appear in the new split.",
+    )
     return parser.parse_args()
 
 
@@ -98,7 +169,7 @@ def box(value: dict) -> tuple[int, int, int, int]:
     return x, y, x + int(value["w"]), y + int(value["h"])
 
 
-def collect_candidates(path: Path, per_relation: int, seed: int) -> list[dict]:
+def collect_candidates(path: Path, per_relation: int, seed: int, household_only: bool) -> list[dict]:
     rng = random.Random(seed)
     reservoirs: dict[str, list[dict]] = defaultdict(list)
     seen: dict[str, int] = defaultdict(int)
@@ -109,12 +180,19 @@ def collect_candidates(path: Path, per_relation: int, seed: int) -> list[dict]:
             if relation is None:
                 continue
             subject, reference = relationship["subject"], relationship["object"]
+            subject_name = object_name(subject)
+            reference_name = object_name(reference)
+            if household_only:
+                subject_name = HOUSEHOLD_TARGET_ALIASES.get(subject_name, "")
+                reference_name = HOUSEHOLD_REFERENCE_ALIASES.get(reference_name, "")
+                if not subject_name or not reference_name:
+                    continue
             if int(subject.get("w", 0)) * int(subject.get("h", 0)) < 400:
                 continue
             candidate = {
                 "image_id": image_id,
-                "subject": object_name(subject),
-                "reference": object_name(reference),
+                "subject": subject_name,
+                "reference": reference_name,
                 "relation": relation,
                 "target_box": box(subject),
                 "reference_box": box(reference),
@@ -139,10 +217,13 @@ def load_image_urls(path: Path, required_ids: set[int]) -> dict[int, str]:
     return urls
 
 
-def select_unique_images(candidates: list[dict], count: int, seed: int) -> list[dict]:
+def select_unique_images(
+    candidates: list[dict], count: int, seed: int, max_per_subject: int | None = None
+) -> list[dict]:
     rng = random.Random(seed)
     rng.shuffle(candidates)
     selected, used_images = [], set()
+    subject_counts: dict[str, int] = defaultdict(int)
     relations = sorted(set(candidate["relation"] for candidate in candidates))
     by_relation = {relation: [c for c in candidates if c["relation"] == relation] for relation in relations}
     while len(selected) < count:
@@ -150,9 +231,14 @@ def select_unique_images(candidates: list[dict], count: int, seed: int) -> list[
         for relation in relations:
             while by_relation[relation]:
                 candidate = by_relation[relation].pop()
-                if candidate["image_id"] not in used_images:
+                subject_has_room = (
+                    max_per_subject is None
+                    or subject_counts[candidate["subject"]] < max_per_subject
+                )
+                if candidate["image_id"] not in used_images and subject_has_room:
                     selected.append(candidate)
                     used_images.add(candidate["image_id"])
+                    subject_counts[candidate["subject"]] += 1
                     progress = True
                     break
             if len(selected) == count:
@@ -195,8 +281,24 @@ def tuning_record(uri: str, candidate: dict) -> dict:
 
 def build(args):
     total = args.train_count + args.validation_count
-    candidates = collect_candidates(args.relationships, per_relation=max(50, total), seed=args.seed)
-    selected = select_unique_images(candidates, total, args.seed)
+    candidates = collect_candidates(
+        args.relationships,
+        per_relation=max(50, total),
+        seed=args.seed,
+        household_only=args.household_only,
+    )
+    if args.exclude_manifest:
+        excluded_ids = set()
+        for manifest_path in args.exclude_manifest:
+            with manifest_path.open(newline="", encoding="utf-8") as handle:
+                excluded_ids.update(int(row["image_id"]) for row in csv.DictReader(handle))
+        candidates = [candidate for candidate in candidates if candidate["image_id"] not in excluded_ids]
+    selected = select_unique_images(
+        candidates,
+        total,
+        args.seed,
+        max_per_subject=12 if args.household_only else None,
+    )
     urls = load_image_urls(args.image_data, {candidate["image_id"] for candidate in selected})
     raw_dir, marked_dir = args.output / "raw", args.output / "images"
     manifest_rows = []
@@ -242,6 +344,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     for jsonl in (args.output / "train.jsonl", args.output / "validation.jsonl"):
         jsonl.unlink(missing_ok=True)
+        jsonl.touch()
     build(args)
 
 

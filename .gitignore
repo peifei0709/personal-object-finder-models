@@ -4,9 +4,12 @@ __pycache__/
 .pytest_cache/
 data/raw/
 data/processed/
+data/
 artifacts/
 checkpoints/
 *.pt
 *.pth
 .env
+results/*_smoke.csv
+results/*_smoke.summary.json
 
