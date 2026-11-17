@@ -30,7 +30,7 @@ The final report must include the Visual Genome attribution and terms-of-use dis
 ## Metrics
 
 - **Exact-match accuracy:** normalized prediction exactly equals the reference sentence.
-- **Spatial-relation accuracy:** prediction contains the expected controlled relation.
+- **Spatial-relation accuracy:** prediction contains the expected relation or a documented semantic equivalent such as `under` for `below`.
 - **Reference-object accuracy:** prediction mentions the expected reference object.
 - **Complete-guidance accuracy:** both relation and reference object are correct.
 
@@ -40,7 +40,7 @@ Complete-guidance accuracy is the primary metric because a useful instruction re
 
 | Model | Test examples | Successful requests | Exact match | Relation accuracy | Reference accuracy | Complete guidance |
 |---|---:|---:|---:|---:|---:|---:|
-| Gemini 3.5 Flash (base) | 31 | 31 | 0.0% | 25.8% | 64.5% | 16.1% |
+| Gemini 3.5 Flash (base) | 31 | 31 | 0.0% | 29.0% | 58.1% | 19.4% |
 | Fine-tuned Gemini 3.5 Flash | 31 | TBD | TBD | TBD | TBD | TBD |
 
 The base model often identifies relevant objects but uses unconstrained wording. For example, it may say that an object is "to the left of" a landmark when the label vocabulary expects `next to`. Fine-tuning is intended to improve both spatial-label consistency and concise output formatting.

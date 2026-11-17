@@ -80,7 +80,36 @@ def normalize(text: str) -> str:
 
 
 def contains_phrase(text: str, phrase: str) -> bool:
-    return normalize(phrase) in normalize(text)
+    normalized_text = normalize(text)
+    normalized_phrase = normalize(phrase)
+    return re.search(rf"\b{re.escape(normalized_phrase)}\b", normalized_text) is not None
+
+
+RELATION_EQUIVALENTS = {
+    "above": ("above", "over"),
+    "below": ("below", "under", "beneath"),
+    "left of": ("left of", "to the left of"),
+    "right of": ("right of", "to the right of"),
+    "next to": ("next to", "beside", "adjacent to"),
+    "on": ("on", "on top of"),
+    "in front of": ("in front of",),
+}
+
+
+def relation_matches(text: str, expected: str) -> bool:
+    return any(
+        contains_phrase(text, equivalent)
+        for equivalent in RELATION_EQUIVALENTS.get(expected, (expected,))
+    )
+
+
+def object_matches(text: str, expected: str) -> bool:
+    if contains_phrase(text, expected):
+        return True
+    normalized = normalize(expected)
+    if normalized.endswith("s"):
+        return False
+    return contains_phrase(text, f"{normalized}s") or contains_phrase(text, f"{normalized}es")
 
 
 def main() -> None:
@@ -117,8 +146,8 @@ def main() -> None:
             result["error"] = str(error)
         result["prediction"] = prediction
         result["exact_match"] = int(normalize(prediction) == normalize(expected))
-        result["relation_correct"] = int(contains_phrase(prediction, row["relation"]))
-        result["reference_correct"] = int(contains_phrase(prediction, row["reference"]))
+        result["relation_correct"] = int(relation_matches(prediction, row["relation"]))
+        result["reference_correct"] = int(object_matches(prediction, row["reference"]))
         result["complete_correct"] = int(
             result["relation_correct"] and result["reference_correct"]
         )
