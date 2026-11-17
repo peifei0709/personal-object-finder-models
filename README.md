@@ -144,3 +144,17 @@ accuracy, and complete-guidance accuracy. See
 [docs/gemini-finetuning-report.md](docs/gemini-finetuning-report.md) for the
 experiment record and preliminary baseline.
 
+Group phone photos use the annotation columns in
+`configs/gemini_phone_annotations_template.csv`. After entering the target box
+in image pixels, convert them with:
+
+```powershell
+python scripts/prepare_phone_gemini.py `
+  --annotations configs/YOUR_PHONE_ANNOTATIONS.csv `
+  --images data/phone_originals `
+  --gcs-prefix gs://YOUR_BUCKET/gemini-phone
+```
+
+Keep entire capture sessions in only one split. In particular, do not create a
+test example by reusing a scene, angle, or image that appears in tuning data.
+

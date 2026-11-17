@@ -1,0 +1,4 @@
+filename,target,relation,reference,target_x,target_y,target_width,target_height,split,notes
+photo_001.jpg,keys,next to,laptop,120,180,90,60,train,Replace this example with measured pixel coordinates
+photo_002.jpg,bottle,on,desk,240,80,110,260,validation,Keep capture sessions separate across splits
+photo_003.jpg,wallet,inside,backpack,160,130,140,90,test,Test images must never be used for tuning
