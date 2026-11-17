@@ -1,0 +1,11 @@
+{
+  "model": "projects/847271842583/locations/us/endpoints/5520040952644763648",
+  "examples": 31,
+  "successful_requests": 31,
+  "target_name_accuracy": 1.0,
+  "scene_region_accuracy": 0.967741935483871,
+  "relation_accuracy": 0.3870967741935484,
+  "reference_accuracy": 0.7741935483870968,
+  "one_sentence_format_accuracy": 1.0,
+  "detailed_guidance_accuracy": 0.3225806451612903
+}

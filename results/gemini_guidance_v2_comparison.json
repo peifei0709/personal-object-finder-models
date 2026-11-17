@@ -1,0 +1,30 @@
+{
+  "evaluation_date": "2026-11-17",
+  "test_examples": 31,
+  "models": {
+    "base": {
+      "target_name_accuracy": 1.0,
+      "scene_region_accuracy": 0.6129032258064516,
+      "relation_accuracy": 0.41935483870967744,
+      "reference_accuracy": 0.6451612903225806,
+      "one_sentence_format_accuracy": 1.0,
+      "detailed_guidance_accuracy": 0.22580645161290322
+    },
+    "fine_tuned_v1": {
+      "target_name_accuracy": 0.06451612903225806,
+      "scene_region_accuracy": 0.0,
+      "relation_accuracy": 0.45161290322580644,
+      "reference_accuracy": 0.7419354838709677,
+      "one_sentence_format_accuracy": 1.0,
+      "detailed_guidance_accuracy": 0.0
+    },
+    "fine_tuned_v2": {
+      "target_name_accuracy": 1.0,
+      "scene_region_accuracy": 0.967741935483871,
+      "relation_accuracy": 0.3870967741935484,
+      "reference_accuracy": 0.7741935483870968,
+      "one_sentence_format_accuracy": 1.0,
+      "detailed_guidance_accuracy": 0.3225806451612903
+    }
+  }
+}

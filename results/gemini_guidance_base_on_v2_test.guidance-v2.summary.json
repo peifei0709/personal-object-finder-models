@@ -1,0 +1,11 @@
+{
+  "model": "gemini-3.5-flash",
+  "examples": 31,
+  "successful_requests": 31,
+  "target_name_accuracy": 1.0,
+  "scene_region_accuracy": 0.6129032258064516,
+  "relation_accuracy": 0.41935483870967744,
+  "reference_accuracy": 0.6451612903225806,
+  "one_sentence_format_accuracy": 1.0,
+  "detailed_guidance_accuracy": 0.22580645161290322
+}
