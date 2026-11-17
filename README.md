@@ -142,7 +142,9 @@ python scripts/evaluate_gemini_spatial.py `
 The evaluator reports exact match, spatial-relation accuracy, reference-object
 accuracy, and complete-guidance accuracy. See
 [docs/gemini-finetuning-report.md](docs/gemini-finetuning-report.md) for the
-experiment record and preliminary baseline.
+experiment record and preliminary baseline. Dataset provenance, filtering,
+known limitations, and attribution are documented in
+[docs/gemini-dataset-card.md](docs/gemini-dataset-card.md).
 
 Group phone photos use the annotation columns in
 `configs/gemini_phone_annotations_template.csv`. After entering the target box
