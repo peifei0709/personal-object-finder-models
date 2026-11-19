@@ -3,7 +3,9 @@
 The service exposes the `/infer` contract consumed by the application API. It
 uses a broad registered-object category/name prompt for Grounding DINO, crops
 all retained candidates, and selects the crop with the highest personalized
-Siamese similarity.
+Siamese similarity. Registration may contain one legacy reference image or
+three to five multi-angle reference images. Each candidate is compared with
+every reference view, and the strongest view-specific similarity is used.
 
 ```powershell
 pip install -r requirements-vision.txt

@@ -27,6 +27,7 @@ class RegisteredObject(BaseModel):
     category: str | None = None
     context: str | None = None
     referenceImageUri: str | None = None
+    referenceImageUris: list[str] | None = None
 
 
 class InferRequest(BaseModel):
@@ -127,14 +128,17 @@ def health():
 def infer(request: InferRequest):
     if pipeline is None:
         raise HTTPException(status_code=503, detail="Models are still loading")
-    if not request.object.referenceImageUri:
+    reference_uris = request.object.referenceImageUris or []
+    if not reference_uris and request.object.referenceImageUri:
+        reference_uris = [request.object.referenceImageUri]
+    if not reference_uris:
         return {
             "status": "uncertain",
-            "message": "This object has no registration image. Register it again with a photo.",
+            "message": "This object has no registration images. Register it again with photos.",
         }
     prompt = request.object.category or request.object.name
     return pipeline.infer(
-        decode_image(request.object.referenceImageUri),
+        [decode_image(uri) for uri in reference_uris],
         decode_image(request.imageUri),
         prompt,
     )

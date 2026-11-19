@@ -34,7 +34,18 @@ class VisionPipeline:
         self.match_threshold = match_threshold
         self.uncertainty_margin = uncertainty_margin
 
-    def infer(self, reference: Image.Image, frame: Image.Image, prompt: str) -> dict:
+    def infer(
+        self,
+        references: Image.Image | Sequence[Image.Image],
+        frame: Image.Image,
+        prompt: str,
+    ) -> dict:
+        reference_images = [references] if isinstance(references, Image.Image) else list(references)
+        if not reference_images:
+            return {
+                "status": "uncertain",
+                "message": "This object has no registration images. Register it again with photos.",
+            }
         candidates = list(self.detector.detect(frame, prompt))
         if not candidates:
             return {
@@ -54,14 +65,21 @@ class VisionPipeline:
                 "message": "Detector boxes were invalid. Continue scanning.",
             }
 
-        scores = list(self.matcher.score(reference, crops))
-        if len(scores) != len(crops):
+        per_reference_scores = [list(self.matcher.score(reference, crops)) for reference in reference_images]
+        if any(len(scores) != len(crops) for scores in per_reference_scores):
             raise ValueError("matcher returned a different number of scores than candidate crops")
+        scores = [max(scores[index] for scores in per_reference_scores) for index in range(len(crops))]
         best_index = max(range(len(scores)), key=scores.__getitem__)
         best_score = float(scores[best_index])
+        best_reference_index = max(
+            range(len(reference_images)),
+            key=lambda index: per_reference_scores[index][best_index],
+        )
         best = retained[best_index]
         result = {
             "confidence": best_score,
+            "referenceIndex": best_reference_index,
+            "referenceCount": len(reference_images),
             "box": list(best.box),
             "detectorConfidence": best.confidence,
             "detectorLabel": best.label,

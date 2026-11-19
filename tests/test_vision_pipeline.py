@@ -22,6 +22,8 @@ class FakeMatcher:
         self.scores = scores
 
     def score(self, _reference, _candidates):
+        if self.scores and isinstance(self.scores[0], list):
+            return self.scores.pop(0)
         return self.scores
 
 
@@ -53,6 +55,25 @@ class VisionPipelineTests(unittest.TestCase):
             self.image, self.image, "bottle"
         )
         self.assertEqual(result["status"], "uncertain")
+
+    def test_multiple_reference_views_use_the_strongest_match(self):
+        candidates = [
+            Candidate((0, 0, 20, 20), 0.7, "bottle"),
+            Candidate((30, 10, 70, 60), 0.6, "bottle"),
+        ]
+        references = [self.image.copy(), self.image.copy(), self.image.copy()]
+        matcher = FakeMatcher([
+            [0.40, 0.55],
+            [0.91, 0.60],
+            [0.45, 0.62],
+        ])
+        result = VisionPipeline(FakeDetector(candidates), matcher, 0.85).infer(
+            references, self.image, "bottle"
+        )
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["box"], [0, 0, 20, 20])
+        self.assertEqual(result["referenceIndex"], 1)
+        self.assertEqual(result["referenceCount"], 3)
 
     def test_invalid_box_is_rejected(self):
         self.assertIsNone(crop_candidate(self.image, (30, 30, 10, 10)))
