@@ -90,6 +90,10 @@ class SiameseMatcher:
 
 def decode_image(value: str) -> Image.Image:
     try:
+        if value.startswith("gs://"):
+            bucket_name, blob_name = value[5:].split("/", 1)
+            content = storage.Client().bucket(bucket_name).blob(blob_name).download_as_bytes()
+            return Image.open(io.BytesIO(content)).convert("RGB")
         encoded = value.split(",", 1)[1] if value.startswith("data:") else value
         return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
     except Exception as error:
