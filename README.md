@@ -5,6 +5,7 @@ This is CS 663 Repository 2. It contains reproducible data preparation, baseline
 ## Current milestone
 
 - Download a small, instance-labelled subset of the Washington RGB-D Object Dataset.
+- Prepare a sampled CORe50 subset with 25 everyday object instances.
 - Split by capture session rather than randomly splitting adjacent frames.
 - Generate difficult positive pairs and same-category hard-negative pairs.
 - Evaluate pretrained MobileNetV3 embeddings with cosine similarity as the required baseline.
@@ -23,6 +24,19 @@ Default Washington RGB-D instances:
 - `soda_can_1` through `soda_can_3`
 
 The complete Washington dataset is about 84 GB. This project downloads only explicitly configured object archives from the [official individual-object download page](https://rgbd-dataset.cs.washington.edu/dataset/rgbd-dataset_full/).
+
+CORe50 adds more views and backgrounds for Model A. The configured subset uses
+25 physical objects from five everyday categories: phones, cans, glasses, cups,
+and remote controls. It samples 30 frames from each object in each of 11 capture
+sessions, producing 8,250 images. The official 128x128 archive is about 5.9 GB,
+so downloading it is an explicit step:
+
+```powershell
+python scripts/prepare_core50_subset.py --download
+```
+
+The script keeps sessions separate: sessions 3, 7, and 10 are test data;
+sessions 8 and 11 are validation data; the remaining sessions are training data.
 
 ## Local setup
 
@@ -45,6 +59,17 @@ python scripts/generate_pairs.py --split test --pairs-per-class 1500
 python scripts/evaluate_mobilenet_baseline.py
 python scripts/generate_pairs.py --split train --pairs-per-class 3000
 python scripts/train_siamese.py --epochs 8 --batch-size 32
+```
+
+To train with both Washington RGB-D and CORe50, prepare CORe50 and merge the
+compatible manifests before generating pairs:
+
+```powershell
+python scripts/prepare_core50_subset.py --download
+python scripts/merge_manifests.py data/processed/splits.csv data/processed/core50_splits.csv
+python scripts/generate_pairs.py --manifest data/processed/combined_splits.csv --split train --pairs-per-class 6000 --output data/processed/pairs_combined_train.csv
+python scripts/generate_pairs.py --manifest data/processed/combined_splits.csv --split validation --pairs-per-class 2000 --output data/processed/pairs_combined_validation.csv
+python scripts/generate_pairs.py --manifest data/processed/combined_splits.csv --split test --pairs-per-class 2000 --output data/processed/pairs_combined_test.csv
 ```
 
 For the first pilot experiment, use the six-instance configuration:

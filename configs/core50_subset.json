@@ -1,0 +1,16 @@
+{
+  "archive_url": "http://bias.csr.unibo.it/maltoni/download/core50/core50_128x128.zip",
+  "frames_per_object_session": 30,
+  "categories": {
+    "mobile_phone": [6, 7, 8, 9, 10],
+    "can": [21, 22, 23, 24, 25],
+    "glasses": [26, 27, 28, 29, 30],
+    "cup": [41, 42, 43, 44, 45],
+    "remote_control": [46, 47, 48, 49, 50]
+  },
+  "splits": {
+    "train": [1, 2, 4, 5, 6, 9],
+    "validation": [8, 11],
+    "test": [3, 7, 10]
+  }
+}

@@ -6,6 +6,17 @@
 
 The Washington RGB-D Object Dataset provides instance identity, category, capture sequence, multi-view RGB images, and controlled turntable backgrounds. Record the official archive URL, download date, selected instances, and the dataset publication in the final report.
 
+CORe50 provides repeated multi-view recordings of 50 physical domestic objects
+across 11 sessions. This project uses 25 objects from five categories and samples
+30 frames per object per session. Use the official
+[CORe50 project page](https://vlomonaco.github.io/core50/) and record the archive
+version and download date in the final report.
+
+CORe50 is split by session, never by individual frame. Sessions 3, 7, and 10 are
+held out for testing; sessions 8 and 11 are validation; sessions 1, 2, 4, 5, 6,
+and 9 are training. Public CORe50 results establish the Model A pipeline but do
+not replace final phone-camera tests using the app's one-photo registration flow.
+
 ### Group-collected application data
 
 Each team member should collect phone-camera data in normal indoor rooms. Do not use public data as a substitute for application-specific data or final real-camera evaluation.
