@@ -4,7 +4,11 @@ import base64
 import inspect
 import io
 import os
+import pathlib
 import sys
+import tempfile
+import threading
+import traceback
 from pathlib import Path
 
 import torch
@@ -12,12 +16,13 @@ from fastapi import FastAPI, HTTPException
 from PIL import Image
 from pydantic import BaseModel
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+from google.cloud import storage
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from object_finder_models.vision_pipeline import Candidate, VisionPipeline  # noqa: E402
-from scripts.train_siamese import SiameseMobileNet, evaluation_transform  # noqa: E402
+from object_finder_models.siamese import SiameseMobileNet, evaluation_transform  # noqa: E402
 
 
 class RegisteredObject(BaseModel):
@@ -70,7 +75,7 @@ class SiameseMatcher:
         self.device = device
         self.transform = evaluation_transform()
         self.model = SiameseMobileNet(freeze_backbone=False).to(device)
-        checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+        checkpoint = load_cross_platform_checkpoint(checkpoint_path, device)
         self.model.load_state_dict(checkpoint["model"])
         self.model.eval()
 
@@ -91,12 +96,39 @@ def decode_image(value: str) -> Image.Image:
         raise HTTPException(status_code=400, detail="Invalid base64 image") from error
 
 
-def create_pipeline() -> VisionPipeline:
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint = Path(os.environ.get(
+def load_cross_platform_checkpoint(checkpoint_path: Path, device: torch.device):
+    """Load trusted project checkpoints saved on Windows from a Linux container."""
+    if os.name == "nt":
+        return torch.load(checkpoint_path, map_location=device, weights_only=False)
+    windows_path = pathlib.WindowsPath
+    try:
+        pathlib.WindowsPath = pathlib.PosixPath
+        return torch.load(checkpoint_path, map_location=device, weights_only=False)
+    finally:
+        pathlib.WindowsPath = windows_path
+
+
+def resolve_checkpoint() -> Path:
+    local_path = Path(os.environ.get(
         "SIAMESE_CHECKPOINT",
         REPO_ROOT / "checkpoints/siamese_staged_blocks3_cpu.pt",
     ))
+    if local_path.exists():
+        return local_path
+    gcs_uri = os.environ.get("SIAMESE_CHECKPOINT_GCS_URI")
+    if not gcs_uri or not gcs_uri.startswith("gs://"):
+        raise FileNotFoundError(
+            f"Checkpoint not found at {local_path}; set SIAMESE_CHECKPOINT_GCS_URI"
+        )
+    bucket_name, blob_name = gcs_uri[5:].split("/", 1)
+    destination = Path(tempfile.gettempdir()) / Path(blob_name).name
+    storage.Client().bucket(bucket_name).blob(blob_name).download_to_filename(destination)
+    return destination
+
+
+def create_pipeline() -> VisionPipeline:
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    checkpoint = resolve_checkpoint()
     detector = GroundingDinoDetector(
         os.environ.get("GROUNDING_DINO_MODEL", "IDEA-Research/grounding-dino-tiny"),
         device,
@@ -111,21 +143,34 @@ def create_pipeline() -> VisionPipeline:
 
 app = FastAPI(title="Personal Object Finder Vision Service")
 pipeline: VisionPipeline | None = None
+pipeline_error: str | None = None
+
+
+def load_models():
+    global pipeline, pipeline_error
+    try:
+        pipeline = create_pipeline()
+    except Exception as error:
+        pipeline_error = f"{type(error).__name__}: {error}"
+        traceback.print_exc()
 
 
 @app.on_event("startup")
-def load_models():
-    global pipeline
-    pipeline = create_pipeline()
+def start_model_loading():
+    threading.Thread(target=load_models, name="model-loader", daemon=True).start()
 
 
 @app.get("/health")
 def health():
+    if pipeline_error:
+        return {"status": "error", "detail": pipeline_error}
     return {"status": "ok" if pipeline is not None else "loading"}
 
 
 @app.post("/infer")
 def infer(request: InferRequest):
+    if pipeline_error:
+        raise HTTPException(status_code=503, detail=f"Model loading failed: {pipeline_error}")
     if pipeline is None:
         raise HTTPException(status_code=503, detail="Models are still loading")
     reference_uris = request.object.referenceImageUris or []

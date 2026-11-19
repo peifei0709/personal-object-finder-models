@@ -13,6 +13,12 @@ $env:SIAMESE_CHECKPOINT="checkpoints/siamese_staged_blocks3_cpu.pt"
 uvicorn scripts.vision_service:app --host 0.0.0.0 --port 8000
 ```
 
+For Cloud Run, keep the checkpoint in a private Cloud Storage bucket and set
+`SIAMESE_CHECKPOINT_GCS_URI=gs://BUCKET/checkpoints/FILE.pt`. The runtime service
+account needs `roles/storage.objectViewer` on that bucket. The service downloads
+the checkpoint to temporary storage during startup; model weights are not
+committed to Git.
+
 Start the Node API with `$env:VISION_SERVICE_URL="http://127.0.0.1:8000"`.
 The first service start downloads the configured Grounding DINO weights. GPU is
 recommended; CPU inference is supported but is unlikely to meet interactive
