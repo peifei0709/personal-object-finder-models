@@ -7,16 +7,18 @@ import os
 import pathlib
 import sys
 import tempfile
-import threading
 import traceback
 from pathlib import Path
 
 import torch
 from fastapi import FastAPI, HTTPException
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import BaseModel
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
-from google.cloud import storage
+try:
+    from google.cloud import storage
+except ImportError:  # Local-only evaluation does not need Google Cloud Storage.
+    storage = None
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -91,11 +93,15 @@ class SiameseMatcher:
 def decode_image(value: str) -> Image.Image:
     try:
         if value.startswith("gs://"):
+            if storage is None:
+                raise RuntimeError("google-cloud-storage is required for gs:// images")
             bucket_name, blob_name = value[5:].split("/", 1)
             content = storage.Client().bucket(bucket_name).blob(blob_name).download_as_bytes()
-            return Image.open(io.BytesIO(content)).convert("RGB")
+            return ImageOps.exif_transpose(Image.open(io.BytesIO(content))).convert("RGB")
         encoded = value.split(",", 1)[1] if value.startswith("data:") else value
-        return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+        return ImageOps.exif_transpose(
+            Image.open(io.BytesIO(base64.b64decode(encoded)))
+        ).convert("RGB")
     except Exception as error:
         raise HTTPException(status_code=400, detail="Invalid base64 image") from error
 
@@ -124,10 +130,24 @@ def resolve_checkpoint() -> Path:
         raise FileNotFoundError(
             f"Checkpoint not found at {local_path}; set SIAMESE_CHECKPOINT_GCS_URI"
         )
+    if storage is None:
+        raise RuntimeError("google-cloud-storage is required for a GCS checkpoint")
     bucket_name, blob_name = gcs_uri[5:].split("/", 1)
     destination = Path(tempfile.gettempdir()) / Path(blob_name).name
     storage.Client().bucket(bucket_name).blob(blob_name).download_to_filename(destination)
     return destination
+
+
+def detector_prompt(registered_object: RegisteredObject) -> str:
+    """Favor candidate recall; the personalized matcher removes distractors."""
+    terms = [
+        registered_object.category,
+        registered_object.name,
+        registered_object.description,
+        "bottle",
+        "container",
+    ]
+    return ". ".join(term.strip() for term in terms if term and term.strip())
 
 
 def create_pipeline() -> VisionPipeline:
@@ -161,7 +181,9 @@ def load_models():
 
 @app.on_event("startup")
 def start_model_loading():
-    threading.Thread(target=load_models, name="model-loader", daemon=True).start()
+    # Do not accept traffic until both models are ready. Cloud Run keeps the
+    # request pending during a cold start instead of returning repeated 503s.
+    load_models()
 
 
 @app.get("/health")
@@ -185,7 +207,7 @@ def infer(request: InferRequest):
             "status": "uncertain",
             "message": "This object has no registration images. Register it again with photos.",
         }
-    prompt = request.object.category or request.object.name
+    prompt = detector_prompt(request.object)
     return pipeline.infer(
         [decode_image(uri) for uri in reference_uris],
         decode_image(request.imageUri),

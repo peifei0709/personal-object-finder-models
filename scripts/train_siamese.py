@@ -53,6 +53,16 @@ class PairDataset(Dataset):
 def train_transform():
     return v2.Compose([
         v2.Resize(256),
+        # Phone scenes often contain bottles lying down or viewed at an angle.
+        # Preserve labels while teaching the embedding to ignore orientation.
+        v2.RandomApply([
+            v2.RandomAffine(
+                degrees=35,
+                translate=(0.08, 0.08),
+                scale=(0.85, 1.15),
+                fill=tuple(round(255 * value) for value in (0.485, 0.456, 0.406)),
+            )
+        ], p=0.70),
         v2.RandomResizedCrop(224, scale=(0.65, 1.0)),
         v2.RandomHorizontalFlip(),
         v2.RandomApply([v2.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.15)], p=0.7),
@@ -123,7 +133,13 @@ def main():
     parser.add_argument("--test", type=Path, default=REPO_ROOT / "data/processed/pairs_test.csv")
     parser.add_argument("--epochs", type=int, default=8)
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument(
+        "--resume-checkpoint",
+        type=Path,
+        help="Continue fine-tuning from an existing Siamese checkpoint.",
+    )
     parser.add_argument("--freeze-backbone", action="store_true")
     parser.add_argument(
         "--head-epochs",
@@ -158,12 +174,25 @@ def main():
     train_data = PairDataset(args.train, train_transform(), args.limit_train_pairs, args.seed)
     validation_data = PairDataset(args.validation, evaluation_transform(), args.limit_eval_pairs, args.seed)
     test_data = PairDataset(args.test, evaluation_transform(), args.limit_eval_pairs, args.seed)
-    train_loader = DataLoader(train_data, batch_size=args.batch_size, shuffle=True, num_workers=0)
-    validation_loader = DataLoader(validation_data, batch_size=args.batch_size, num_workers=0)
-    test_loader = DataLoader(test_data, batch_size=args.batch_size, num_workers=0)
+    loader_options = {
+        "num_workers": args.num_workers,
+        "persistent_workers": args.num_workers > 0,
+        "pin_memory": device.type == "cuda",
+    }
+    train_loader = DataLoader(train_data, batch_size=args.batch_size, shuffle=True, **loader_options)
+    validation_loader = DataLoader(validation_data, batch_size=args.batch_size, **loader_options)
+    test_loader = DataLoader(test_data, batch_size=args.batch_size, **loader_options)
 
     staged_training = args.head_epochs > 0
     model = SiameseMobileNet(args.freeze_backbone or staged_training).to(device)
+    if args.resume_checkpoint:
+        resume = torch.load(args.resume_checkpoint, map_location=device, weights_only=False)
+        model.load_state_dict(resume["model"])
+        print(json.dumps({
+            "event": "checkpoint_loaded",
+            "path": str(args.resume_checkpoint),
+            "source_epoch": resume.get("epoch"),
+        }))
     optimizer = build_optimizer(model, args.learning_rate)
     loss_function = nn.BCEWithLogitsLoss()
     checkpoint_dir = REPO_ROOT / "checkpoints"
