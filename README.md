@@ -107,6 +107,8 @@ The pretrained baseline uses ImageNet-pretrained MobileNetV3-Large features and 
 
 The first completed pilot metrics are documented in [results/README.md](results/README.md).
 
+The final rubric-ready training curve and ten held-out phone-image results are in [docs/project2-results.md](docs/project2-results.md).
+
 For a CPU smoke test, train only the projection head on a smaller balanced subset:
 
 ```powershell
