@@ -1,0 +1,29 @@
+{
+  "examples": 4,
+  "metrics": [
+    {
+      "metric": "Exact match",
+      "base": 0.0,
+      "tuned": 0.5,
+      "percentage_point_change": 50.0
+    },
+    {
+      "metric": "Spatial relation",
+      "base": 1.0,
+      "tuned": 0.5,
+      "percentage_point_change": -50.0
+    },
+    {
+      "metric": "Reference object",
+      "base": 0.75,
+      "tuned": 0.75,
+      "percentage_point_change": 0.0
+    },
+    {
+      "metric": "Complete guidance",
+      "base": 0.75,
+      "tuned": 0.5,
+      "percentage_point_change": -25.0
+    }
+  ]
+}

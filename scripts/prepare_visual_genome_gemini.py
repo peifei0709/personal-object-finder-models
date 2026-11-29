@@ -15,7 +15,7 @@ from pathlib import Path
 
 import ijson
 import certifi
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 RELATIONSHIPS_URL = (
@@ -254,7 +254,9 @@ def select_unique_images(
 
 def mark_target(source: Path, destination: Path, target_box: tuple[int, int, int, int]):
     with Image.open(source) as opened:
-        image = opened.convert("RGB")
+        # Phone photos commonly store camera orientation in EXIF metadata.
+        # Normalize it before drawing so the saved image remains upright.
+        image = ImageOps.exif_transpose(opened).convert("RGB")
     draw = ImageDraw.Draw(image)
     width = max(4, round(min(image.size) / 100))
     draw.rectangle(target_box, outline=(255, 0, 0), width=width)

@@ -152,7 +152,11 @@ def main() -> None:
             result["relation_correct"] and result["reference_correct"]
         )
         results.append(result)
-        print(f"[{index}/{len(records)}] image={row['image_id']} complete={result['complete_correct']}")
+        image_label = row.get("image_id") or row.get("filename") or str(index)
+        print(
+            f"[{index}/{len(records)}] image={image_label} "
+            f"complete={result['complete_correct']}"
+        )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", newline="", encoding="utf-8") as handle:

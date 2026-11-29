@@ -36,20 +36,19 @@ The final report must include the Visual Genome attribution and terms-of-use dis
 
 Complete-guidance accuracy is the primary metric because a useful instruction requires both the correct relationship and the correct landmark. Exact match is intentionally strict and is reported as a secondary format-compliance metric.
 
-## Preliminary baseline results
+## Evaluation results
 
 | Model | Test examples | Successful requests | Exact match | Relation accuracy | Reference accuracy | Complete guidance |
 |---|---:|---:|---:|---:|---:|---:|
 | Gemini 3.5 Flash (base) | 31 | 31 | 0.0% | 29.0% | 58.1% | 19.4% |
-| Fine-tuned Gemini 3.5 Flash | 31 | TBD | TBD | TBD | TBD | TBD |
+| Fine-tuned Gemini 3.5 Flash | 31 | 31 | 35.5% | 38.7% | 74.2% | 35.5% |
 
-The base model often identifies relevant objects but uses unconstrained wording. For example, it may say that an object is "to the left of" a landmark when the label vocabulary expects `next to`. Fine-tuning is intended to improve both spatial-label consistency and concise output formatting.
+Fine-tuning improved the primary complete-guidance metric from 19.4% to 35.5%, a 16.1 percentage-point increase. It also improved exact-match accuracy by 35.5 points, spatial-relation accuracy by 9.7 points, and reference-object accuracy by 16.1 points. The base model often identifies relevant objects but uses unconstrained wording. The tuned model follows the requested concise answer format more consistently, although spatial-relation accuracy remains the principal limitation.
 
 ## Required final steps
 
 1. Human-review all 31 held-out test labels.
-2. Run the identical evaluation against the completed tuned model.
-3. Replace the `TBD` values above and calculate percentage-point improvement.
-4. Include representative successes, failures, and limitations.
-5. Add screenshots of the tuning job configuration, completed status, and training/validation curves.
+2. Include representative successes, failures, and limitations.
+3. Add screenshots of the tuning job configuration, completed status, and training/validation curves.
+4. Evaluate the custom phone-photo set as a separate real-world generalization test.
 

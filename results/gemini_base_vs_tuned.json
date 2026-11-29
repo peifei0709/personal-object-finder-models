@@ -1,0 +1,29 @@
+{
+  "examples": 31,
+  "metrics": [
+    {
+      "metric": "Exact match",
+      "base": 0.0,
+      "tuned": 0.3548387096774194,
+      "percentage_point_change": 35.483870967741936
+    },
+    {
+      "metric": "Spatial relation",
+      "base": 0.2903225806451613,
+      "tuned": 0.3870967741935484,
+      "percentage_point_change": 9.677419354838706
+    },
+    {
+      "metric": "Reference object",
+      "base": 0.5806451612903226,
+      "tuned": 0.7419354838709677,
+      "percentage_point_change": 16.129032258064512
+    },
+    {
+      "metric": "Complete guidance",
+      "base": 0.1935483870967742,
+      "tuned": 0.3548387096774194,
+      "percentage_point_change": 16.12903225806452
+    }
+  ]
+}

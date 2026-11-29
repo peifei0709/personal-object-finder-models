@@ -8,7 +8,7 @@ import json
 import shutil
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from prepare_visual_genome_gemini import mark_target, tuning_record
 
@@ -72,7 +72,7 @@ def main() -> None:
         if min(x, y) < 0 or width <= 0 or height <= 0:
             raise ValueError(f"Invalid target box for {filename}")
         with Image.open(source) as opened:
-            image_width, image_height = opened.size
+            image_width, image_height = ImageOps.exif_transpose(opened).size
         if x + width > image_width or y + height > image_height:
             raise ValueError(f"Target box exceeds image bounds for {filename}")
 

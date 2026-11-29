@@ -1,0 +1,12 @@
+{
+  "baseModel": "gemini-3.5-flash",
+  "supervisedTuningSpec": {
+    "trainingDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-insdet/train.jsonl",
+    "validationDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-insdet/validation.jsonl",
+    "hyperParameters": {
+      "epochCount": 4,
+      "adapterSize": "ADAPTER_SIZE_FOUR"
+    }
+  },
+  "tunedModelDisplayName": "personal-object-finder-insdet-guidance"
+}
