@@ -1,0 +1,84 @@
+{
+  "name": "projects/847271842583/locations/us/tuningJobs/5197700427264557056",
+  "state": "JOB_STATE_SUCCEEDED",
+  "baseModel": "gemini-3.5-flash",
+  "tunedModelDisplayName": "personal-object-finder-detailed-guidance-v2",
+  "createTime": "2026-11-17T18:09:13.676979Z",
+  "startTime": "2026-11-17T18:09:13.928661Z",
+  "endTime": "2026-11-17T18:39:04.196013Z",
+  "supervisedTuningSpec": {
+    "trainingDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-household-guidance-v2/train.jsonl",
+    "validationDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-household-guidance-v2/validation.jsonl",
+    "hyperParameters": {
+      "epochCount": "40",
+      "learningRateMultiplier": 1,
+      "adapterSize": "ADAPTER_SIZE_TWO"
+    }
+  },
+  "tunedModel": {
+    "model": "projects/847271842583/locations/us/models/8357625377236975616@1",
+    "endpoint": "projects/847271842583/locations/us/endpoints/5520040952644763648",
+    "checkpoints": [
+      {
+        "checkpointId": "1",
+        "epoch": "5",
+        "step": "9",
+        "endpoint": "projects/847271842583/locations/us/endpoints/8402344714161881088"
+      },
+      {
+        "checkpointId": "2",
+        "epoch": "9",
+        "step": "18",
+        "endpoint": "projects/847271842583/locations/us/endpoints/908354934217375744"
+      },
+      {
+        "checkpointId": "3",
+        "epoch": "13",
+        "step": "27",
+        "endpoint": "projects/847271842583/locations/us/endpoints/4529249034623254528"
+      },
+      {
+        "checkpointId": "4",
+        "epoch": "17",
+        "step": "36",
+        "endpoint": "projects/847271842583/locations/us/endpoints/428721573902417920"
+      },
+      {
+        "checkpointId": "5",
+        "epoch": "22",
+        "step": "45",
+        "endpoint": "projects/847271842583/locations/us/endpoints/2482363003983364096"
+      },
+      {
+        "checkpointId": "6",
+        "epoch": "26",
+        "step": "54",
+        "endpoint": "projects/847271842583/locations/us/endpoints/2734564583116111872"
+      },
+      {
+        "checkpointId": "7",
+        "epoch": "30",
+        "step": "63",
+        "endpoint": "projects/847271842583/locations/us/endpoints/6312674487061970944"
+      },
+      {
+        "checkpointId": "8",
+        "epoch": "35",
+        "step": "72",
+        "endpoint": "projects/847271842583/locations/us/endpoints/7094049022410752000"
+      },
+      {
+        "checkpointId": "9",
+        "epoch": "39",
+        "step": "81",
+        "endpoint": "projects/847271842583/locations/us/endpoints/2281952820565377024"
+      },
+      {
+        "checkpointId": "10",
+        "epoch": "40",
+        "step": "84",
+        "endpoint": "projects/847271842583/locations/us/endpoints/5520040952644763648"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "pairsChecked": 20,
+  "check": "Loaded inference head reproduces saved held-out test scores within 1e-5",
+  "backbone": "facebook/dinov2-small",
+  "headEpoch": 15,
+  "headSha256": "2dde4b2060b27450a3ec1786f8127bef76ebc5907b54c4be40b1215b56311e37",
+  "trainingScope": "student-trained residual matching head; frozen backbone",
+  "threshold": 0.5850985646247864
+}

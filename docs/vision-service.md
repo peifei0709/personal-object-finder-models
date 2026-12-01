@@ -1,32 +1,23 @@
-# Grounding DINO and Siamese inference service
+# SAM and DINOv2 inference
 
-The service exposes the `/infer` contract consumed by the application API. It
-uses a broad registered-object category/name prompt for Grounding DINO, crops
-all retained candidates, and selects the crop with the highest personalized
-Siamese similarity. Registration may contain one legacy reference image or
-three to five multi-angle reference images. Each candidate is compared with
-every reference view, and the strongest view-specific similarity is used.
+| Route | Port | DINO_MODEL_VARIANT | Matcher |
+| --- | --- | --- | --- |
+| Trained | 8099 | tuned | Frozen DINOv2-small + trained matching head |
+| Yellow baseline | 8098 | base | Pretrained DINOv2-small cosine similarity |
 
-```powershell
-pip install -r requirements-vision.txt
-$env:SIAMESE_CHECKPOINT="checkpoints/siamese_staged_blocks3_cpu.pt"
-uvicorn scripts.vision_service:app --host 0.0.0.0 --port 8000
-```
+Run `python -m uvicorn scripts.sam_dinov2_service:app --host 127.0.0.1 --port PORT` after setting the variant. Trained mode requires the separately restored head checkpoint. Both modes require CUDA and the public SAM/DINOv2 weights.
 
-For Cloud Run, keep the checkpoint in a private Cloud Storage bucket and set
-`SIAMESE_CHECKPOINT_GCS_URI=gs://BUCKET/checkpoints/FILE.pt`. The runtime service
-account needs `roles/storage.objectViewer` on that bucket. The service downloads
-the checkpoint to temporary storage during startup; model weights are not
-committed to Git.
+| Step | Processing |
+| --- | --- |
+| Decode | EXIF orientation correction and RGB |
+| Scene resize | Preserve aspect ratio; longest side at most 768 pixels |
+| SAM | ViT-B masks with an 8-by-8 point grid |
+| Crop | Filter tiny/oversized regions; whiten background; pad square |
+| DINOv2 | Model processor, normalized features, maximum score across reference views |
+| Return | Best candidate, score, original-image box, model identity |
 
-Start the Node API with `$env:VISION_SERVICE_URL="http://127.0.0.1:8000"`.
-The first service start downloads the configured Grounding DINO weights. GPU is
-recommended; CPU inference is supported but is unlikely to meet interactive
-latency requirements.
+`GET /health` reports model readiness and variant. `POST /infer` accepts an object with `referenceImageUris` and an `imageUri`; all are image data URIs.
 
-Defaults are `IDEA-Research/grounding-dino-tiny`, detection box threshold 0.10,
-text threshold 0.10, and Siamese similarity threshold 0.8855402756. The lower
-detection threshold prioritizes candidate recall because the personalized
-matcher performs the next filtering stage. These values
-are initial operating points. Candidate recall and end-to-end false confirmation
-must be measured before treating them as final.
+The experimental head's validation threshold is 0.5851. Baseline service mode defaults to a 0.50 proposal threshold, configurable with DINO_BASE_THRESHOLD; this is not the pair benchmark's validation-selected 0.7145 threshold. The app can send uncertain scores of at least 0.30 to Gemini for review. Neither proposal gate is a final correctness label. The proxy loads private references through the signed-in user's account.
+
+SAM does not identify the registered item. It proposes masks; DINOv2 performs reference matching. Local template tracking is separate from these neural models.

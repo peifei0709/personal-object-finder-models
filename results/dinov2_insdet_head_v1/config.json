@@ -1,0 +1,30 @@
+{
+  "command": "python scripts/train_dinov2_matcher.py",
+  "seed": 663,
+  "epochs": 15,
+  "batch_size": 256,
+  "optimizer": "AdamW",
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "backbone": "facebook/dinov2-small",
+  "backbone_frozen": true,
+  "head": "384x384 residual linear projection, L2 normalization",
+  "loss": "Binary cross entropy with learned cosine scale and bias",
+  "selection": "Best validation F1; threshold selected using validation only",
+  "test_used_for_selection": false,
+  "drive_used_for_training": false,
+  "environment": {
+    "python": "3.12.10",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA GeForce RTX 3090"
+  },
+  "limitations": [
+    "TensorBoard events reconstructed from saved epoch history.",
+    "Validation uses different views of the same object identities, not unseen identities.",
+    "Exact image paths are disjoint; near-duplicate content was not audited.",
+    "Validation consists of profile images; test includes scene crops, causing a domain gap.",
+    "Pair metrics are not full-scene detection or mobile task success.",
+    "SAM masks and white-background crops differ from the InsDet head training images.",
+    "Backbone was frozen; this is matching-head training, not backbone fine-tuning."
+  ]
+}

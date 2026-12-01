@@ -1,41 +1,13 @@
-# Gemini spatial-guidance data protocol
+# Gemini data preparation
 
-## Public-data source
+Use Visual Genome images and relationship annotations for detailed-guidance v2. The final counts are 100 training, 22 validation, and 31 held-out test examples.
 
-Visual Genome v1.4 relationships provide real scene images, object boxes, and
-subject-predicate-object annotations. The preparation script retains only these
-relations: left of, right of, above, below, next to, on, and in front of. It
-draws a red `TARGET` box around the relationship subject and converts the
-annotation into one short guidance sentence.
+1. Run `prepare_visual_genome_gemini.py` with the household filter and authorized Cloud Storage prefix.
+2. Inspect each manifest row, target box, relationship, and answer. Automatic checks do not prove semantic correctness.
+3. Run `review_gemini_manifest.py` and `filter_gemini_approved.py` before upload.
+4. Use `prepare_gemini_guidance_v2.py` to create richer location labels without changing image membership.
+5. Run `validate_gemini_jsonl.py`, upload approved files, and use the v2 tuning configuration.
 
-Visual Genome annotations are noisy. Every generated row starts with
-`review_status=pending` in `manifest.csv`. A group member must inspect the image,
-target box, reference object, relationship, and answer before changing that
-field to `approved`. Rejected examples must not be uploaded for tuning.
+Separate image IDs across splits. Keep test images out of tuning and prompt selection. Compare base and tuned models with identical images and scoring. Group phone scenes are registration and diagnostic data, not the matching head's training data.
 
-## Split rules
-
-- One Visual Genome image ID may appear in only one split.
-- Public examples are used for training and validation, not the final mobile
-  application test.
-- Final test scenes must be collected with group phones after the prompt,
-  relation vocabulary, and tuning setup are fixed.
-- No object/background recording from the final test may be reused for tuning.
-
-## Initial target counts
-
-| Source | Train | Validation | Test |
-| --- | ---: | ---: | ---: |
-| Visual Genome | 80 | 20 | 0 |
-| Group phone scenes | 30 | 10 | 40 |
-
-The final 40 phone scenes should cover the supported relations, clutter,
-occlusion, low light, and incorrect/insufficient guidance cases. Both base and
-fine-tuned Gemini must be evaluated on the same frozen test set.
-
-## Evaluation
-
-Report spatial-relation accuracy, correct reference-object accuracy, and exact
-one-sentence format accuracy. Retain both successful and failed outputs and
-explain whether each failure came from target selection, spatial reasoning, or
-language formatting.
+See [dataset card](gemini-dataset-card.md) and [recorded results](gemini-finetuning-report.md).

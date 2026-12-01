@@ -2,7 +2,12 @@
   "baseModel": "gemini-3.5-flash",
   "supervisedTuningSpec": {
     "trainingDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-household-guidance-v2/train.jsonl",
-    "validationDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-household-guidance-v2/validation.jsonl"
+    "validationDatasetUri": "gs://nimble-alpha-511121-q9-gemini-sft/gemini-household-guidance-v2/validation.jsonl",
+    "hyperParameters": {
+      "epochCount": 40,
+      "learningRateMultiplier": 1,
+      "adapterSize": "ADAPTER_SIZE_TWO"
+    }
   },
   "tunedModelDisplayName": "personal-object-finder-detailed-guidance-v2"
 }

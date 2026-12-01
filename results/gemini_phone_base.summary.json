@@ -1,9 +1,0 @@
-{
-  "model": "gemini-3.5-flash",
-  "examples": 4,
-  "successful_requests": 4,
-  "exact_match_accuracy": 0.0,
-  "relation_accuracy": 1.0,
-  "reference_accuracy": 0.75,
-  "complete_guidance_accuracy": 0.75
-}
