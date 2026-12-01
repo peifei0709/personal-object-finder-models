@@ -55,6 +55,8 @@ class VisionPipeline:
 
         crops, retained = [], []
         for candidate in candidates:
+            if candidate_area_ratio(frame, candidate.box) > 0.85:
+                continue
             crop = crop_candidate(frame, candidate.box)
             if crop is not None:
                 crops.append(crop)
@@ -112,3 +114,15 @@ def crop_candidate(image: Image.Image, box: tuple[float, float, float, float]) -
     if right <= left or bottom <= top:
         return None
     return image.crop((left, top, right, bottom))
+
+
+def candidate_area_ratio(image: Image.Image, box: tuple[float, float, float, float]) -> float:
+    """Return the visible fraction of the frame covered by a detector box."""
+    left, top, right, bottom = box
+    left = max(0.0, min(float(image.width), left))
+    right = max(0.0, min(float(image.width), right))
+    top = max(0.0, min(float(image.height), top))
+    bottom = max(0.0, min(float(image.height), bottom))
+    if right <= left or bottom <= top or image.width <= 0 or image.height <= 0:
+        return 0.0
+    return ((right - left) * (bottom - top)) / (image.width * image.height)

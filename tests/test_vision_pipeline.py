@@ -6,7 +6,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from object_finder_models.vision_pipeline import Candidate, VisionPipeline, crop_candidate
+from object_finder_models.vision_pipeline import Candidate, VisionPipeline, candidate_area_ratio, crop_candidate
 
 
 class FakeDetector:
@@ -77,6 +77,18 @@ class VisionPipelineTests(unittest.TestCase):
 
     def test_invalid_box_is_rejected(self):
         self.assertIsNone(crop_candidate(self.image, (30, 30, 10, 10)))
+
+    def test_full_frame_candidate_is_not_accepted_as_an_object_location(self):
+        candidates = [
+            Candidate((0, 0, 100, 80), 0.95, "container"),
+            Candidate((30, 10, 70, 60), 0.60, "bottle"),
+        ]
+        result = VisionPipeline(FakeDetector(candidates), FakeMatcher([0.91]), 0.85).infer(
+            self.image, self.image, "body wash"
+        )
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["box"], [30, 10, 70, 60])
+        self.assertGreater(candidate_area_ratio(self.image, candidates[0].box), 0.85)
 
 
 if __name__ == "__main__":
