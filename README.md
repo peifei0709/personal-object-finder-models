@@ -2,6 +2,15 @@
 
 This is CS 663 Repository 2. It contains reproducible data preparation, baseline evaluation, Model A fine-tuning, Gemini tuning, and model evaluation code. The Android application and integrated backend live in [`personal-object-finder`](https://github.com/peifei0709/personal-object-finder).
 
+## Repository 2 contents for the final submission
+
+- **Model A training/fine-tuning:** `scripts/train_siamese.py`, `src/object_finder_models/`, and the Washington/CORe50 preparation scripts.
+- **Gemini fine-tuning:** `scripts/prepare_*gemini*.py`, tuning request files in `configs/`, and the Gemini tuning notes in `docs/`.
+- **Model evaluation:** `scripts/evaluate_*.py`, comparison scripts, tests, and the saved results and curves in `results/`.
+- **Data preparation:** dataset downloaders, split and pair generation scripts, annotation templates, validation tools, and dataset documentation.
+
+The repository is intended to be submitted as **GitHub repository 2**. Dataset archives, credentials, and trained model weights are not committed; the scripts and configuration files document how to reproduce the preparation and experiments.
+
 ## Current milestone
 
 - Download a small, instance-labelled subset of the Washington RGB-D Object Dataset.
