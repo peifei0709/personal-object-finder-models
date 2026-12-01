@@ -40,6 +40,7 @@ class RegisteredObject(BaseModel):
 class InferRequest(BaseModel):
     object: RegisteredObject
     imageUri: str
+    debug: bool = False
 
 
 class GroundingDinoDetector:
@@ -212,4 +213,5 @@ def infer(request: InferRequest):
         [decode_image(uri) for uri in reference_uris],
         decode_image(request.imageUri),
         prompt,
+        debug=request.debug,
     )

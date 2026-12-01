@@ -39,6 +39,7 @@ class VisionPipeline:
         references: Image.Image | Sequence[Image.Image],
         frame: Image.Image,
         prompt: str,
+        debug: bool = False,
     ) -> dict:
         reference_images = [references] if isinstance(references, Image.Image) else list(references)
         if not reference_images:
@@ -47,6 +48,10 @@ class VisionPipeline:
                 "message": "This object has no registration images. Register it again with photos.",
             }
         candidates = list(self.detector.detect(frame, prompt))
+        debug_candidates = [
+            {"box": list(candidate.box), "confidence": candidate.confidence, "label": candidate.label}
+            for candidate in candidates
+        ]
         if not candidates:
             return {
                 "status": "no_candidate",
@@ -86,6 +91,10 @@ class VisionPipeline:
             "detectorConfidence": best.confidence,
             "detectorLabel": best.label,
         }
+        if debug:
+            result["debugCandidates"] = debug_candidates
+            result["debugScores"] = [float(score) for score in scores]
+            result["debugSelectedIndex"] = best_index
         if best_score >= self.match_threshold:
             return {
                 **result,
